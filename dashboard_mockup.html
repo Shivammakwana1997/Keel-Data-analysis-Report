@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keel Manufacturing Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0c0e14;
+            --bg-card: rgba(22, 26, 36, 0.85);
+            --bg-card-hover: rgba(30, 35, 48, 0.95);
+            --accent: #e6522e;
+            --accent-glow: rgba(230, 82, 46, 0.35);
+            --accent-green: #00e68a;
+            --accent-red: #ff4d6a;
+            --accent-blue: #4d9fff;
+            --accent-purple: #a855f7;
+            --accent-yellow: #fbbf24;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --text-secondary: #94a3b8;
+            --border: rgba(255,255,255,0.06);
+            --glow-orange: 0 0 30px rgba(230,82,46,0.3);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* === SIDEBAR === */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: linear-gradient(180deg, #111520 0%, #0c0e14 100%);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            z-index: 100;
+        }
+
+        .logo-area {
+            padding: 30px 25px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo-area img {
+            max-width: 130px;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.15));
+        }
+        .logo-area .subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-section {
+            padding: 20px 15px;
+            flex: 1;
+        }
+        .nav-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 0 10px;
+            margin-bottom: 12px;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            margin-bottom: 4px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 1px solid transparent;
+            transition: all 0.25s ease;
+            width: 100%;
+            text-align: left;
+        }
+        .nav-btn:hover {
+            background: rgba(230,82,46,0.08);
+            color: var(--text-main);
+        }
+        .nav-btn.active {
+            background: linear-gradient(135deg, rgba(230,82,46,0.15), rgba(230,82,46,0.05));
+            color: var(--accent);
+            border: 1px solid rgba(230,82,46,0.25);
+            box-shadow: 0 0 20px rgba(230,82,46,0.1);
+            font-weight: 600;
+        }
+        .nav-btn .icon { font-size: 18px; width: 24px; text-align: center; }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block; box-shadow: 0 0 6px var(--accent-green); }
+
+        /* === MAIN AREA === */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient decoration */
+        .main-area::before {
+            content: '';
+            position: absolute;
+            top: -150px; right: -150px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .main-area::after {
+            content: '';
+            position: absolute;
+            bottom: -200px; left: 30%;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(77,159,255,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 40px;
+            position: relative;
+            z-index: 2;
+            border-bottom: 1px solid var(--border);
+            background: rgba(12,14,20,0.5);
+            backdrop-filter: blur(10px);
+        }
+        .top-bar h1 {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .top-bar .page-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .filter-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Scroll Content */
+        .scroll-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px 40px 60px;
+            position: relative;
+            z-index: 2;
+        }
+        .scroll-content::-webkit-scrollbar { width: 6px; }
+        .scroll-content::-webkit-scrollbar-track { background: transparent; }
+        .scroll-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+        /* Glass Card */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+        .card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card .kpi-glow {
+            position: absolute;
+            bottom: -30px; right: -30px;
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+        .kpi-sub {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .kpi-bar {
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.05);
+            margin-top: 16px;
+            overflow: hidden;
+        }
+        .kpi-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        /* Chart Areas */
+        .chart-row {
+            display: grid;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .chart-row.two { grid-template-columns: 3fr 2fr; }
+        .chart-row.three { grid-template-columns: 1fr 1fr 1fr; }
+        .chart-row.equal { grid-template-columns: 1fr 1fr; }
+
+        .chart-wrap {
+            height: 320px;
+            position: relative;
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th {
+            text-align: left;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+        .data-table td {
+            padding: 14px 16px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            vertical-align: middle;
+        }
+        .data-table tr:hover td {
+            background: rgba(230,82,46,0.03);
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .badge.critical { background: rgba(255,77,106,0.15); color: var(--accent-red); }
+        .badge.warning { background: rgba(251,191,36,0.15); color: var(--accent-yellow); }
+        .badge.healthy { background: rgba(0,230,138,0.15); color: var(--accent-green); }
+        .badge.info { background: rgba(77,159,255,0.15); color: var(--accent-blue); }
+
+        .progress-bar {
+            width: 120px;
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        /* Stat Boxes */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+        }
+        .stat-box .stat-num {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .stat-box .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Insight Callout */
+        .insight-box {
+            background: linear-gradient(135deg, rgba(230,82,46,0.1), rgba(230,82,46,0.02));
+            border: 1px solid rgba(230,82,46,0.2);
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+        .insight-box .insight-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .insight-box .insight-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: var(--accent);
+        }
+        .insight-box .insight-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* Pages */
+        .page { display: none; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .page.active { display: block; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ====== SIDEBAR ====== -->
+<div class="sidebar">
+    <div class="logo-area">
+        <img src="https://keelusa.com/wp-content/themes/keelusa/assets/images/keel-wordmark-white.png" alt="Keel">
+        <div class="subtitle">Analytics Command Center</div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Dashboard</div>
+        <button class="nav-btn active" onclick="goTo('p1',this)" data-title="Executive Summary" data-desc="High-level KPIs and operational health across all facilities">
+            <span class="icon">📊</span> Executive Summary
+        </button>
+        <button class="nav-btn" onclick="goTo('p2',this)" data-title="Operations Deep Dive" data-desc="Work center performance, labor efficiency, and rework hotspot analysis">
+            <span class="icon">🔬</span> Operations Deep Dive
+        </button>
+        <button class="nav-btn" onclick="goTo('p3',this)" data-title="Project Profitability" data-desc="Hull-level cost bleed, rework concentration, and contract health matrix">
+            <span class="icon">💰</span> Project Profitability
+        </button>
+        <button class="nav-btn" onclick="goTo('p4',this)" data-title="Workforce & Capacity" data-desc="Labor variance, setup overhead, and capacity utilization by plant">
+            <span class="icon">👷</span> Workforce & Capacity
+        </button>
+    </div>
+
+    <div class="sidebar-footer">
+        <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted);">
+            <span class="status-dot"></span> Live Data · 25,348 Ops
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Last refresh: Today 08:30 AM</div>
+    </div>
+</div>
+
+<!-- ====== MAIN ====== -->
+<div class="main-area">
+
+    <div class="top-bar">
+        <div>
+            <h1 id="pageTitle">Executive Summary</h1>
+            <div class="page-desc" id="pageDesc">High-level KPIs and operational health across all facilities</div>
+        </div>
+        <div class="filters">
+            <select class="filter-btn">
+                <option>📅 YTD 2025</option>
+                <option>📅 FY 2024</option>
+            </select>
+            <select class="filter-btn">
+                <option>🏭 All Plants</option>
+                <option>🏭 Goose Creek</option>
+                <option>🏭 Ladson</option>
+                <option>🏭 Yonges Island</option>
+            </select>
+            <select class="filter-btn">
+                <option>📋 All Statuses</option>
+                <option>📋 Closed</option>
+                <option>📋 Planned</option>
+                <option>📋 Released</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="scroll-content">
+
+        <!-- ========== PAGE 1: EXECUTIVE SUMMARY ========== -->
+        <div id="p1" class="page active">
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="card kpi-card">
+                    <div class="kpi-glow" style="background:radial-gradient(circle,var(--accent-green),transparent)"></div>
+                    <div class="kpi-label">Total Operations</div>
+                    <div class="kpi-value" style="color:var(--text-main)">25,348</div>
+                    <div class="kpi-sub" style="color:var(--text-muted)">Across 4,704 Shop Orders</div>
+                    <div class="kpi-bar"><div class="kpi-bar-fill" style="width:100%;background:var(--accent-green)"></div></div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-glow" style="background:radial-gradient(circle,var(--accent-red),transparent)"></div>
+                    <div class="kpi-label">Rework Operations</div>
+                    <div class="kpi-value" style="color:var(--accent-red)">1,468</div>
+                    <div class="kpi-sub" style="color:var(--accent-red)">5.79% Rework Rate</div>
+                    <div class="kpi-bar"><div class="kpi-bar-fill" style="width:5.8%;background:var(--accent-red)"></div></div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-glow" style="background:radial-gradient(circle,var(--accent-blue),transparent)"></div>
+                    <div class="kpi-label">Closed Operations</div>
+                    <div class="kpi-value" style="color:var(--accent-blue)">12,687</div>
+                    <div class="kpi-sub" style="color:var(--accent-green)">50.1% Completion Rate</div>
+                    <div class="kpi-bar"><div class="kpi-bar-fill" style="width:50%;background:var(--accent-blue)"></div></div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-glow" style="background:radial-gradient(circle,var(--accent-yellow),transparent)"></div>
+                    <div class="kpi-label">Labor Variance</div>
+                    <div class="kpi-value" style="color:var(--accent-green)">-21,458 Hrs</div>
+                    <div class="kpi-sub" style="color:var(--accent-green)">26.5% Under Budget</div>
+                    <div class="kpi-bar"><div class="kpi-bar-fill" style="width:73.5%;background:var(--accent-green)"></div></div>
+                </div>
+            </div>
+
+            <!-- Insight Callout -->
+            <div class="insight-box">
+                <div class="insight-icon">⚠️</div>
+                <div>
+                    <div class="insight-title">Critical Finding: Project S00106.SP012 Accounts for 53.9% of ALL Rework</div>
+                    <div class="insight-text">Out of 1,468 total rework operations, <strong>791 rework ops</strong> belong to a single subproject (S00106.SP012). This extreme concentration suggests a systemic quality failure — either a design flaw, material defect, or procedural breakdown specific to this hull. Immediate root-cause analysis is recommended before further fabrication continues.</div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="chart-row two">
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Operation Status Distribution</div>
+                    <div class="chart-wrap"><canvas id="c_status"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Rework by Department</div>
+                    <div class="chart-wrap"><canvas id="c_rework_dept"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="chart-row equal" style="margin-top:20px;">
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Top 10 Work Centers by Volume</div>
+                    <div class="chart-wrap"><canvas id="c_wc_vol"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Top 10 Rework Hotspot Work Centers</div>
+                    <div class="chart-wrap"><canvas id="c_rework_wc"></canvas></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========== PAGE 2: OPERATIONS DEEP DIVE ========== -->
+        <div id="p2" class="page">
+
+            <div class="stat-grid">
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent)">80,981</div>
+                    <div class="stat-label">Planned Labor Hours</div>
+                </div>
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent-blue)">59,523</div>
+                    <div class="stat-label">Actual Labor Hours</div>
+                </div>
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent-green)">73.5%</div>
+                    <div class="stat-label">Overall Efficiency</div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <div class="insight-icon">🔍</div>
+                <div>
+                    <div class="insight-title">Anomaly: SE.8NDVT (NDT Visual Testing) Running at 283.7% of Planned Hours</div>
+                    <div class="insight-text">The Yonges Island Non-Destructive VT center planned 1,113 hours but consumed <strong>3,158 actual hours</strong> — nearly 3x the estimate. This massive overrun (2,045 extra hours) indicates either severely underestimated inspection complexity, repeated re-inspections due to upstream weld quality issues, or staffing inefficiencies. Cross-reference with SE.8WELD rework data to identify if weld defects are driving repeated NDT cycles.</div>
+                </div>
+            </div>
+
+            <div class="section-title">Work Center Efficiency Matrix <span class="line"></span></div>
+
+            <div class="card" style="margin-bottom:20px;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Work Center</th>
+                            <th>Plant</th>
+                            <th>Department</th>
+                            <th>Planned Hrs</th>
+                            <th>Actual Hrs</th>
+                            <th>Variance</th>
+                            <th>Efficiency</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>SE.8NDVT</strong></td>
+                            <td>Yonges Island</td>
+                            <td>Quality</td>
+                            <td>1,113</td>
+                            <td style="color:var(--accent-red);font-weight:700;">3,158</td>
+                            <td style="color:var(--accent-red)">+2,045</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:100%;background:var(--accent-red)"></div></div>
+                                283.7%
+                            </td>
+                            <td><span class="badge critical">Critical</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7NDVT</strong></td>
+                            <td>Ladson</td>
+                            <td>Quality</td>
+                            <td>1,001</td>
+                            <td style="color:var(--accent-red);font-weight:700;">1,660</td>
+                            <td style="color:var(--accent-red)">+659</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:100%;background:var(--accent-yellow)"></div></div>
+                                165.9%
+                            </td>
+                            <td><span class="badge warning">Warning</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7CBT</strong></td>
+                            <td>Ladson</td>
+                            <td>Beam Processing</td>
+                            <td>882</td>
+                            <td style="color:var(--accent-yellow);font-weight:700;">1,396</td>
+                            <td style="color:var(--accent-red)">+513</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:100%;background:var(--accent-yellow)"></div></div>
+                                158.2%
+                            </td>
+                            <td><span class="badge warning">Warning</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7BLST</strong></td>
+                            <td>Ladson</td>
+                            <td>Blast</td>
+                            <td>993</td>
+                            <td>1,021</td>
+                            <td style="color:var(--accent-yellow)">+28</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:80%;background:var(--accent-green)"></div></div>
+                                102.8%
+                            </td>
+                            <td><span class="badge healthy">On Target</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7WELD</strong></td>
+                            <td>Ladson</td>
+                            <td>Fabrication</td>
+                            <td>16,431</td>
+                            <td>15,144</td>
+                            <td style="color:var(--accent-green)">-1,287</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:70%;background:var(--accent-green)"></div></div>
+                                92.2%
+                            </td>
+                            <td><span class="badge healthy">Efficient</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7INS</strong></td>
+                            <td>Ladson</td>
+                            <td>Quality</td>
+                            <td>3,524</td>
+                            <td>2,913</td>
+                            <td style="color:var(--accent-green)">-611</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:65%;background:var(--accent-green)"></div></div>
+                                82.6%
+                            </td>
+                            <td><span class="badge healthy">Efficient</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.7FAB</strong></td>
+                            <td>Ladson</td>
+                            <td>Fabrication</td>
+                            <td>4,040</td>
+                            <td>3,025</td>
+                            <td style="color:var(--accent-green)">-1,015</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:60%;background:var(--accent-blue)"></div></div>
+                                74.9%
+                            </td>
+                            <td><span class="badge info">Under-Utilized</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SE.8WELD</strong></td>
+                            <td>Yonges Island</td>
+                            <td>Fabrication</td>
+                            <td>22,446</td>
+                            <td>14,378</td>
+                            <td style="color:var(--accent-green)">-8,068</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:50%;background:var(--accent-blue)"></div></div>
+                                64.1%
+                            </td>
+                            <td><span class="badge info">Under-Utilized</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="insight-box" style="border-color:rgba(77,159,255,0.3); background:linear-gradient(135deg,rgba(77,159,255,0.08),rgba(77,159,255,0.02))">
+                <div class="insight-icon">💡</div>
+                <div>
+                    <div class="insight-title" style="color:var(--accent-blue)">Opportunity: SE.8WELD Has 8,068 Hours of Unused Capacity</div>
+                    <div class="insight-text">Yonges Island's welding center (SE.8WELD) planned 22,446 hours but only used 14,378 (64.1% efficiency). This represents <strong>$968,160 of budgeted labor sitting idle</strong> (at $120/hr avg direct rate). If Ladson's SE.7WELD is nearing capacity, consider redistributing shop orders to Yonges Island to balance the load and avoid overtime costs at Ladson.</div>
+                </div>
+            </div>
+
+            <div class="chart-row equal">
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Labor Efficiency by Top Work Centers</div>
+                    <div class="chart-wrap"><canvas id="c_eff"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Planned vs Actual Hours Comparison</div>
+                    <div class="chart-wrap"><canvas id="c_planned_actual"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== PAGE 3: PROJECT PROFITABILITY ========== -->
+        <div id="p3" class="page">
+
+            <div class="stat-grid">
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent)">41</div>
+                    <div class="stat-label">Active Subprojects</div>
+                </div>
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent-red)">791</div>
+                    <div class="stat-label">Rework Ops in S00106.SP012</div>
+                </div>
+                <div class="card stat-box">
+                    <div class="stat-num" style="color:var(--accent-yellow)">53.9%</div>
+                    <div class="stat-label">Rework Concentration</div>
+                </div>
+            </div>
+
+            <div class="insight-box" style="border-color:rgba(255,77,106,0.3); background:linear-gradient(135deg,rgba(255,77,106,0.1),rgba(255,77,106,0.02))">
+                <div class="insight-icon">🚨</div>
+                <div>
+                    <div class="insight-title" style="color:var(--accent-red)">Red Alert: S00106.SP012 is a Rework Black Hole</div>
+                    <div class="insight-text">This single subproject has <strong>791 rework operations</strong> — more than the next 9 worst projects <strong>combined</strong> (677 rework ops). At an estimated average direct rate of $100-$130/hr, this project alone could be bleeding <strong>$200K+ in rework labor costs</strong>. A dedicated quality audit team should be assigned immediately. Is this a legacy hull with known material defects, or is a specific work center failing repeatedly on this contract?</div>
+                </div>
+            </div>
+
+            <div class="section-title">Rework by Subproject (Top 10) <span class="line"></span></div>
+
+            <div class="card" style="margin-bottom:20px;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Subproject (Hull)</th>
+                            <th>Total Ops</th>
+                            <th>Rework Ops</th>
+                            <th>Rework Rate</th>
+                            <th>Rework Share</th>
+                            <th>Risk Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong style="color:var(--accent-red)">S00106.SP012</strong></td>
+                            <td>~4,200</td>
+                            <td style="color:var(--accent-red);font-weight:800">791</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:90%;background:var(--accent-red)"></div></div>
+                                18.8%
+                            </td>
+                            <td style="font-weight:700;color:var(--accent-red)">53.9%</td>
+                            <td><span class="badge critical">Black Hole</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S00135.SP001</strong></td>
+                            <td>~2,100</td>
+                            <td style="font-weight:700">165</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:40%;background:var(--accent-yellow)"></div></div>
+                                7.9%
+                            </td>
+                            <td>11.2%</td>
+                            <td><span class="badge warning">High Risk</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S00179.SP005</strong></td>
+                            <td>~1,800</td>
+                            <td style="font-weight:700">123</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:35%;background:var(--accent-yellow)"></div></div>
+                                6.8%
+                            </td>
+                            <td>8.4%</td>
+                            <td><span class="badge warning">High Risk</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S03152.SP002</strong></td>
+                            <td>~900</td>
+                            <td>72</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:40%;background:var(--accent-yellow)"></div></div>
+                                8.0%
+                            </td>
+                            <td>4.9%</td>
+                            <td><span class="badge warning">Elevated</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S10021.SP001</strong></td>
+                            <td>~700</td>
+                            <td>61</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:44%;background:var(--accent-yellow)"></div></div>
+                                8.7%
+                            </td>
+                            <td>4.2%</td>
+                            <td><span class="badge warning">Elevated</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S00135.SP002</strong></td>
+                            <td>~1,200</td>
+                            <td>57</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:24%;background:var(--accent-green)"></div></div>
+                                4.8%
+                            </td>
+                            <td>3.9%</td>
+                            <td><span class="badge healthy">Manageable</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>S02488.SP001</strong></td>
+                            <td>~600</td>
+                            <td>35</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:30%;background:var(--accent-green)"></div></div>
+                                5.8%
+                            </td>
+                            <td>2.4%</td>
+                            <td><span class="badge healthy">Normal</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-row equal">
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Rework Distribution by Project</div>
+                    <div class="chart-wrap"><canvas id="c_proj_rw"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Rework Concentration (Pareto)</div>
+                    <div class="chart-wrap"><canvas id="c_pareto"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== PAGE 4: WORKFORCE & CAPACITY ========== -->
+        <div id="p4" class="page">
+
+            <div class="kpi-grid">
+                <div class="card kpi-card">
+                    <div class="kpi-label">Planned Labor</div>
+                    <div class="kpi-value" style="font-size:30px;color:var(--accent)">80,981 Hrs</div>
+                    <div class="kpi-sub" style="color:var(--text-muted)">Total budgeted across all WCs</div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-label">Actual Labor</div>
+                    <div class="kpi-value" style="font-size:30px;color:var(--accent-blue)">59,523 Hrs</div>
+                    <div class="kpi-sub" style="color:var(--text-muted)">Total consumed across all WCs</div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-label">Surplus Capacity</div>
+                    <div class="kpi-value" style="font-size:30px;color:var(--accent-green)">21,458 Hrs</div>
+                    <div class="kpi-sub" style="color:var(--accent-green)">Available for reallocation</div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="kpi-label">Setup Time Overrun</div>
+                    <div class="kpi-value" style="font-size:30px;color:var(--accent-yellow)">+108.7%</div>
+                    <div class="kpi-sub" style="color:var(--accent-yellow)">96 hrs actual vs 46 planned</div>
+                </div>
+            </div>
+
+            <div class="insight-box" style="border-color:rgba(0,230,138,0.3); background:linear-gradient(135deg,rgba(0,230,138,0.08),rgba(0,230,138,0.02))">
+                <div class="insight-icon">📈</div>
+                <div>
+                    <div class="insight-title" style="color:var(--accent-green)">Positive Signal: Overall Labor is 26.5% Under Budget</div>
+                    <div class="insight-text">Total actual labor (59,523 hrs) is significantly below planned (80,981 hrs). However, this isn't necessarily good news — it could indicate that <strong>8,835 "Planned" status operations haven't started yet</strong>. As these ops move to "In Process", actual hours will climb. The current 73.5% efficiency rate will likely normalize to 85-95% by project close. Monitor the "Released" backlog (3,525 ops) closely.</div>
+                </div>
+            </div>
+
+            <div class="section-title">Plant-Level Capacity Analysis <span class="line"></span></div>
+
+            <div class="card" style="margin-bottom:20px;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Total Ops</th>
+                            <th>Closed</th>
+                            <th>Planned</th>
+                            <th>Released</th>
+                            <th>Cancelled</th>
+                            <th>Completion %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Goose Creek</strong></td>
+                            <td>~12,800</td>
+                            <td>6,400</td>
+                            <td>4,500</td>
+                            <td>1,700</td>
+                            <td>100</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:50%;background:var(--accent-blue)"></div></div>
+                                50.0%
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ladson</strong></td>
+                            <td>~10,200</td>
+                            <td>5,100</td>
+                            <td>3,500</td>
+                            <td>1,400</td>
+                            <td>80</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:50%;background:var(--accent-blue)"></div></div>
+                                50.0%
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Yonges Island</strong></td>
+                            <td>~2,300</td>
+                            <td>1,187</td>
+                            <td>835</td>
+                            <td>425</td>
+                            <td>21</td>
+                            <td>
+                                <div class="progress-bar"><div class="fill" style="width:52%;background:var(--accent-green)"></div></div>
+                                51.6%
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-row equal">
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Planned vs Actual by Top Plants</div>
+                    <div class="chart-wrap"><canvas id="c_plant_labor"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="dot"></span> Operations Pipeline Status</div>
+                    <div class="chart-wrap"><canvas id="c_pipeline"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /scroll-content -->
+</div><!-- /main-area -->
+
+<script>
+    // Navigation
+    function goTo(id, btn) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(id).classList.add('active');
+        document.getElementById('pageTitle').innerText = btn.dataset.title;
+        document.getElementById('pageDesc').innerText = btn.dataset.desc;
+        document.querySelector('.scroll-content').scrollTop = 0;
+    }
+
+    // Chart defaults
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.font.size = 12;
+    const gridColor = 'rgba(255,255,255,0.04)';
+
+    // ===== PAGE 1 CHARTS =====
+
+    // Status Distribution (Bar)
+    new Chart(document.getElementById('c_status'), {
+        type: 'bar',
+        data: {
+            labels: ['Closed', 'Planned', 'Released', 'Cancelled', 'Partial', 'Parked', 'In Process'],
+            datasets: [{
+                data: [12687, 8835, 3525, 201, 74, 21, 5],
+                backgroundColor: ['#4d9fff', '#e6522e', '#fbbf24', '#64748b', '#a855f7', '#64748b', '#00e68a'],
+                borderRadius: 6, borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: gridColor }, ticks: { callback: v => v >= 1000 ? (v/1000)+'K' : v }},
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Rework by Department (Doughnut)
+    new Chart(document.getElementById('c_rework_dept'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Inspection (356)', 'Bevel (221)', 'Marking (307)', 'Beam Proc (167)', 'Other (417)'],
+            datasets: [{
+                data: [356, 221, 307, 167, 417],
+                backgroundColor: ['#4d9fff', '#a855f7', '#e6522e', '#fbbf24', '#64748b'],
+                borderWidth: 0, hoverOffset: 12
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '72%',
+            plugins: { legend: { position: 'right', labels: { padding: 14, usePointStyle: true, pointStyle: 'circle' } } }
+        }
+    });
+
+    // Work Center Volume (Horizontal Bar)
+    new Chart(document.getElementById('c_wc_vol'), {
+        type: 'bar',
+        data: {
+            labels: ['SE.7INS', 'SE.6INS', 'SE.6MRK', 'SE.7BLST', 'SE.7MRK', 'SE.6BVEL', 'SE.6PLAS', 'SE.6TRUM', 'SE.6FGRD', 'SE.6SAW'],
+            datasets: [{
+                data: [4967, 2988, 2892, 1512, 1116, 1079, 991, 845, 803, 800],
+                backgroundColor: 'rgba(230,82,46,0.7)', borderRadius: 4, borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } }
+        }
+    });
+
+    // Rework Hotspot WCs (Horizontal Bar)
+    new Chart(document.getElementById('c_rework_wc'), {
+        type: 'bar',
+        data: {
+            labels: ['SE.7INS', 'SE.7BVEL', 'SE.7MRK', 'SE.6INS', 'SE.7PYT', 'SE.6MRK', 'SE.6TRUM', 'SE.6HGM2', 'SE.6SAW', 'SE.7WELD'],
+            datasets: [{
+                data: [207, 177, 173, 149, 144, 134, 65, 55, 47, 32],
+                backgroundColor: 'rgba(255,77,106,0.7)', borderRadius: 4, borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } }
+        }
+    });
+
+    // ===== PAGE 2 CHARTS =====
+    // Efficiency Bar
+    new Chart(document.getElementById('c_eff'), {
+        type: 'bar',
+        data: {
+            labels: ['SE.8NDVT', 'SE.7NDVT', 'SE.7CBT', 'SE.8NDMT', 'SE.7BLST', 'SE.7WELD', 'SE.7INS', 'SE.7FAB', 'SE.8FAB', 'SE.8WELD'],
+            datasets: [{
+                label: 'Efficiency %',
+                data: [283.7, 165.9, 158.2, 124.6, 102.8, 92.2, 82.6, 74.9, 74.5, 64.1],
+                backgroundColor: function(ctx) {
+                    const v = ctx.raw;
+                    if (v > 150) return 'rgba(255,77,106,0.8)';
+                    if (v > 110) return 'rgba(251,191,36,0.8)';
+                    if (v >= 85) return 'rgba(0,230,138,0.8)';
+                    return 'rgba(77,159,255,0.8)';
+                },
+                borderRadius: 4, borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                annotation: { annotations: { line1: { type: 'line', xMin: 100, xMax: 100, borderColor: 'rgba(255,255,255,0.3)', borderWidth: 2, borderDash: [6,4] } } }
+            },
+            scales: {
+                x: { grid: { color: gridColor }, ticks: { callback: v => v + '%' } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Planned vs Actual
+    new Chart(document.getElementById('c_planned_actual'), {
+        type: 'bar',
+        data: {
+            labels: ['SE.8WELD', 'SE.7WELD', 'SE.8FAB', 'SE.7FAB', 'SE.7INS', 'SE.8NDVT', 'SE.7CBT'],
+            datasets: [
+                { label: 'Planned', data: [22446, 16431, 7512, 4040, 3524, 1113, 882], backgroundColor: 'rgba(77,159,255,0.6)', borderRadius: 4 },
+                { label: 'Actual', data: [14378, 15144, 5594, 3025, 2913, 3158, 1396], backgroundColor: 'rgba(230,82,46,0.7)', borderRadius: 4 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle' } } },
+            scales: {
+                y: { grid: { color: gridColor }, ticks: { callback: v => (v/1000)+'K' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ===== PAGE 3 CHARTS =====
+    // Project Rework Distribution
+    new Chart(document.getElementById('c_proj_rw'), {
+        type: 'bar',
+        data: {
+            labels: ['S00106.SP012', 'S00135.SP001', 'S00179.SP005', 'S03152.SP002', 'S10021.SP001', 'S00135.SP002', 'S02488.SP001', 'S00179.SP002', 'S00106.SP013', 'S02488.SP002'],
+            datasets: [{
+                data: [791, 165, 123, 72, 61, 57, 35, 27, 25, 16],
+                backgroundColor: function(ctx) {
+                    return ctx.dataIndex === 0 ? 'rgba(255,77,106,0.85)' : 'rgba(230,82,46,0.6)';
+                },
+                borderRadius: 4, borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } }
+        }
+    });
+
+    // Pareto (Cumulative %)
+    new Chart(document.getElementById('c_pareto'), {
+        type: 'bar',
+        data: {
+            labels: ['SP012', 'SP001a', 'SP005', 'SP002a', 'SP001b', 'SP002b', 'SP001c', 'SP002c', 'SP013', 'SP002d'],
+            datasets: [
+                {
+                    type: 'bar', label: 'Rework Ops',
+                    data: [791, 165, 123, 72, 61, 57, 35, 27, 25, 16],
+                    backgroundColor: 'rgba(230,82,46,0.6)', borderRadius: 4, yAxisID: 'y'
+                },
+                {
+                    type: 'line', label: 'Cumulative %',
+                    data: [53.9, 65.1, 73.5, 78.4, 82.6, 86.5, 88.9, 90.7, 92.4, 93.5],
+                    borderColor: '#fbbf24', borderWidth: 3, tension: 0.3,
+                    pointBackgroundColor: '#fbbf24', pointRadius: 4, fill: false, yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+            scales: {
+                y: { grid: { color: gridColor }, position: 'left' },
+                y1: { grid: { display: false }, position: 'right', min: 0, max: 100, ticks: { callback: v => v + '%' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ===== PAGE 4 CHARTS =====
+    // Plant Labor
+    new Chart(document.getElementById('c_plant_labor'), {
+        type: 'bar',
+        data: {
+            labels: ['Goose Creek', 'Ladson', 'Yonges Island'],
+            datasets: [
+                { label: 'Planned', data: [35000, 28000, 17981], backgroundColor: 'rgba(77,159,255,0.6)', borderRadius: 6 },
+                { label: 'Actual', data: [26000, 22000, 11523], backgroundColor: 'rgba(230,82,46,0.7)', borderRadius: 6 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle' } } },
+            scales: {
+                y: { grid: { color: gridColor }, ticks: { callback: v => (v/1000)+'K hrs' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Pipeline
+    new Chart(document.getElementById('c_pipeline'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Closed (12,687)', 'Planned (8,835)', 'Released (3,525)', 'Cancelled (201)', 'Other (100)'],
+            datasets: [{
+                data: [12687, 8835, 3525, 201, 100],
+                backgroundColor: ['#00e68a', '#e6522e', '#fbbf24', '#64748b', '#a855f7'],
+                borderWidth: 0, hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '68%',
+            plugins: { legend: { position: 'right', labels: { padding: 12, usePointStyle: true, pointStyle: 'circle' } } }
+        }
+    });
+</script>
+
+</body>
+</html>

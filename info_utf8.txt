@@ -1,0 +1,82 @@
+--- Sheet: Overview ---
+               Section                                                                                                                                                                                                     Detail
+0           About Keel                                              Keel manufactures large fabrications across multiple regions. Projects run on long timelines (months to years) and pass through many shop-floor work centers.
+1   About this dataset                                    Snapshot of shop floor operations within currently active projects in a single region. Four CSVs joinable through shared keys; see the Data Dictionary tab for columns.
+2      fact_so_ops.csv                                                                                                                                    One row per shop order operation. The work happening on the shop floor.
+3   dim_shop_order.csv                                                                                                                   One row per shop order (the work package). Links operations to projects and subprojects.
+4   dim_subproject.csv                                                                                                                                                   One row per subproject. Subprojects roll up to projects.
+5  dim_work_center.csv                                                                                                                                One row per work center (the physical area / cell where operations happen).
+6        Anonymization  Customer numbers, part numbers, hull numbers, and subproject descriptions have been replaced with synthetic codes. Work-center direct labor rates are approximate. Relationships and analysis still work.
+7                Brief                                                                                            Build whatever you think is most valuable to share back. Track your time spent exploring the data and building.
+
+--- Sheet: Data Dictionary ---
+              Table                      Column Data Type                                                                 Description                                       Notes
+0       fact_so_ops                  Shop Order   Integer                                    Shop order number. FK to dim_shop_order.             Composite PK with Operation No.
+1       fact_so_ops                Operation No   Integer                                     Operation number within the shop order.               Composite PK with Shop Order.
+2       fact_so_ops                   Region.WC      Text                    Region-prefixed work center code. FK to dim_work_center.                             Format SE.<WC>.
+3       fact_so_ops                    Proj.Sub      Text             Project ID + subproject ID. FK to dim_subproject (direct path).             Also present on dim_shop_order.
+4       fact_so_ops                  Release No   Integer                                       Release number within the shop order.                                         NaN
+5       fact_so_ops                 Sequence No   Integer                                         Sequence number within the release.                                         NaN
+6       fact_so_ops             Operation Group   Integer   Sequential group within a shop order, treating parallel ops as one group.                          Derived in source.
+7       fact_so_ops          Parallel Operation      Text             Y if this operation runs in parallel with another, N otherwise.                                         NaN
+8       fact_so_ops                   Op Status      Text                 Operation status (e.g. Planned, Released, Started, Closed).                                         NaN
+9       fact_so_ops               Op Start Date      Date                                                            Scheduled start.                                         NaN
+10      fact_so_ops              Op Finish Date      Date                                                           Scheduled finish.                                         NaN
+11      fact_so_ops              Baseline Start      Date                      Original baseline plan start (before any reschedules).                                         NaN
+12      fact_so_ops             Baseline Finish      Date                                              Original baseline plan finish.                                         NaN
+13      fact_so_ops         Planned Labor Hours   Decimal                                        Planned run hours for the operation.                             Excludes setup.
+14      fact_so_ops   Planned Labor Setup Hours   Decimal                                                        Planned setup hours.                                         NaN
+15      fact_so_ops          Actual Labor Hours   Decimal                                                  Reported actual run hours.               Null if no time reported yet.
+16      fact_so_ops    Actual Labor Setup Hours   Decimal                                                Reported actual setup hours.                                         NaN
+17      fact_so_ops           Actual Start Date      Date                        First date time was reported against this operation.                                         NaN
+18      fact_so_ops          Actual Finish Date      Date                         Last date time was reported against this operation.                                         NaN
+19      fact_so_ops            Last Worked Date      Date                          Most recent date the operation had labor reported.                                         NaN
+20      fact_so_ops       Operation Closed Date      Date                                Date the operation status was set to Closed.                         Null if still open.
+21      fact_so_ops          Missed Active Flag      Text  TRUE if this open op has a later op in the same group that already closed.   Useful for identifying schedule slippage.
+22      fact_so_ops                      Rework      Text     TRUE if the operation appears to be rework (based on type/desc/part #).                                         NaN
+23   dim_shop_order                  Shop Order   Integer                                                      Shop order number. PK.                                         NaN
+24   dim_shop_order                      Region      Text                                                       Manufacturing region.                Constant SE in this dataset.
+25   dim_shop_order                    Proj.Sub      Text          Project ID + subproject ID. FK to dim_subproject (snowflake path).                                         NaN
+26   dim_shop_order                  Project ID      Text                                                         Project identifier.                                         NaN
+27   dim_shop_order              Sub Project ID      Text                                   Subproject identifier within the project.                                         NaN
+28   dim_shop_order                 Customer No      Text                                                   Anonymized customer code.                               Format C-NNN.
+29   dim_shop_order                     Part No      Text                                                     Anonymized part number.                             Format P-NNNNN.
+30   dim_shop_order           Shop Order Status      Text                                          Lifecycle state of the shop order.                                         NaN
+31   dim_shop_order                Entered Date      Date                                     Date the shop order was created in IFS.                                         NaN
+32   dim_shop_order               Released Date      Date                              Date the shop order was released to the floor.                                         NaN
+33   dim_shop_order                   Need Date      Date                                          Customer-need or required-by date.                                         NaN
+34   dim_shop_order                  Start Date      Date                                                      Revised planned start.                                         NaN
+35   dim_shop_order                 Finish Date      Date                                                     Revised planned finish.                                         NaN
+36   dim_shop_order                  Close Date      Date                                             Date the shop order was closed.                         Null if still open.
+37   dim_shop_order                    Lot Size   Decimal                                                   Total qty to manufacture.                                         NaN
+38   dim_shop_order                Complete Qty   Decimal                                                 Quantity completed to date.                                         NaN
+39   dim_subproject                    Proj.Sub      Text                                             Project ID + subproject ID. PK.                                         NaN
+40   dim_subproject                  Project ID      Text                                                         Project identifier.                                         NaN
+41   dim_subproject              Sub Project ID      Text                                   Subproject identifier within the project.                                         NaN
+42   dim_subproject     Sub Project Description      Text                                          Anonymized subproject description.                    Format "Subproject NNN".
+43   dim_subproject                 Hull Number      Text                                                 Anonymized hull identifier.                               Format H-NNN.
+44  dim_work_center                   Region.WC      Text                                       Region-prefixed work center code. PK.                             Format SE.<WC>.
+45  dim_work_center                      Region      Text                                                       Manufacturing region.                Constant SE in this dataset.
+46  dim_work_center                 Work Center      Text                               Work center code (region prefix not applied).                                         NaN
+47  dim_work_center            Work Center Desc      Text                                            Human-readable work center name.                                         NaN
+48  dim_work_center                  Department      Text                                      Department the work center reports to.                                         NaN
+49  dim_work_center                  Plant Name      Text                                   Building / site the work center occupies.                                         NaN
+50  dim_work_center  Avg Direct Rate (Ballpark)   Integer                  Average direct labor rate per hour, rounded to nearest $5.  Ballpark only; actual rates not disclosed.
+51  dim_work_center            WC In Scope Flag      Text   TRUE for production work centers; FALSE for transit / staging pseudo-WCs.          All rows are TRUE in this dataset.
+
+--- Sheet: Glossary ---
+                       Term                                                                                                                                                  Definition
+0                Shop Order                                                            A work package on the shop floor. Has one or more Operations. Belongs to exactly one Subproject.
+1                 Operation                                                        A single step within a Shop Order, performed at one Work Center. Has planned and actual labor hours.
+2           Operation Group                                                                            Sequence position within a shop order. Parallel operations share the same group.
+3                   Project                                                                                                       Top-level grouping of work for a customer / contract.
+4                Subproject                                                                                      Subdivision of a Project. Shop Orders link to a Subproject (Proj.Sub).
+5                    Region                                                                     Manufacturing region (MW = Midwest, SE = Southeast). This dataset is scoped to SE only.
+6               Work Center                                                            A physical area or cell where production work happens, e.g. a machining cell, a fabrication bay.
+7                 Region.WC                                   Composite key for a work center: region + work-center code. Used because the same WC code can exist in different regions.
+8                  Proj.Sub                                                                                                Composite key for a subproject: Project ID + Sub Project ID.
+9   Planned vs Actual Hours  Planned hours are the scheduled time for an operation; Actual hours are reported by the floor when work is done. Variance between them is a useful signal.
+10       Missed Active Flag               TRUE if this still-open operation has a later op in the same group that has already closed. In other words, the schedule has slipped past it.
+11    Baseline Start/Finish        The original committed plan dates, before any reschedules. Compare to Op Start/Finish (current plan) and Actual Start/Finish (what really happened).
+12          Avg Direct Rate                                                                                                    Approximate direct labor cost per hour for a work center
+
