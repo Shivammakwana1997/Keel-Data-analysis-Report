@@ -43,26 +43,26 @@ The answer was found in the data — hidden in a 5.79% rework rate, a single pro
 ```
 Keel-Data-analysis-Report/
 │
-├── 📊 fact_so_ops.csv           ← Core: 25,348 shop operations (THE HEART)
+├── 📊 fact_so_ops.csv           # Core: 25,348 shop operations (THE HEART)
 │
 ├── 📁 Dimension Tables
-│   ├── dim_shop_order.csv       ← 4,704 unique work orders
-│   ├── dim_subproject.csv       ← 41 Hull / Subproject contracts
-│   ├── dim_work_center.csv      ← 106 Work Centers across 3 plants
-│   └── dim_date.csv             ← Calendar for time-intelligence
+│   ├── dim_shop_order.csv       # 4,704 unique work orders
+│   ├── dim_subproject.csv       # 41 Hull / Subproject contracts
+│   ├── dim_work_center.csv      # 106 Work Centers across 3 plants
+│   └── dim_date.csv             # Calendar for time-intelligence
 │
 ├── 🧹 Cleaned Data
-│   ├── clean_fact_so_ops.csv    ← Processed fact table
+│   ├── clean_fact_so_ops.csv    # Processed fact table
 │   ├── clean_dim_shop_order.csv
 │   ├── clean_dim_subproject.csv
 │   └── clean_dim_work_center.csv
 │
 ├── 🐍 Python Scripts
-│   ├── process_data.py          ← ETL & Cleaning pipeline
-│   ├── analyze_data.py          ← Core KPI extraction
-│   └── analyze_dims.py          ← Dimension analysis
+│   ├── process_data.py          # ETL & Cleaning pipeline
+│   ├── analyze_data.py          # Core KPI extraction
+│   └── analyze_dims.py          # Dimension analysis
 │
-└── 🌐 dashboard_mockup.html     ← Interactive HTML Dashboard
+└── 🌐 dashboard_mockup.html     # Interactive HTML Dashboard
 ```
 
 ---
@@ -143,6 +143,37 @@ flowchart LR
 
 ---
 
+## 🔁 Dynamic Operations Quality Loop
+
+To better understand how operations cycle between planned states and quality assurance:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Planned : Operation Backlogged in System
+    Planned --> Released : Work Package Distributed
+    Released --> Active : Operator Checks-In (Labor Hours Start)
+    
+    state Active {
+        [*] --> Fabrication
+        Fabrication --> Welding
+        Welding --> Machining
+    }
+
+    Active --> Quality_Testing : Shop Floor Completion Checked
+    
+    state Quality_Testing {
+        [*] --> NDT_Testing : Visual / Magnetic Inspection
+        NDT_Testing --> Pass : Spec Met
+        NDT_Testing --> Fail : Defect Identified
+    }
+
+    Pass --> Closed : Approved and Audited ✅
+    Fail --> Active : Rework Triggered 🔴 (Overtime & Material Loop)
+    Closed --> [*]
+```
+
+---
+
 ## 📊 The Four Stories This Report Tells
 
 ### Story 1: 🔴 The Rework Epidemic
@@ -157,7 +188,8 @@ pie title Rework Distribution by Project
     "All Others (256 ops)"   : 256
 ```
 
-> **Key Finding:** A single project, `S00106.SP012`, accounts for **53.9% of ALL rework operations** company-wide. This is a systemic failure, not a random occurrence. Estimated financial impact: **$79,100 – $102,830** in excess labor costs alone.
+> [!WARNING]
+> **Key Finding:** A single project, `S00106.SP012`, accounts for **53.9% of ALL rework operations** company-wide. This is a systemic quality failure, not a random occurrence. Estimated financial impact is **$79,100 – $102,830** in excess labor costs alone.
 
 ---
 
@@ -171,6 +203,7 @@ xychart-beta
     bar [283.7, 165.9, 158.2, 124.6, 102.8, 92.2, 82.6, 74.9, 74.5, 64.1]
 ```
 
+> [!IMPORTANT]
 > **Key Finding:** `SE.8NDVT` (Yonges Island NDT Visual Testing) is running at **283.7% of its planned hours** — consuming 3,158 actual hours against a 1,113-hour plan. This overrun of **2,045 hours** (~$245,400 at $120/hr) is likely caused by upstream weld quality failures forcing repeated re-inspections.
 
 ---
@@ -188,6 +221,9 @@ flowchart TD
     style D fill:#22d87a22,stroke:#22d87a,color:#f0f0f0
     style E fill:#e6522e,stroke:#c7431e,color:#ffffff
 ```
+
+> [!TIP]
+> **Key Finding:** By redistributing production batches from the bottlenecked Ladson facility to the Yonges Island facility, we can leverage **8,068 pre-budgeted hours** that are already pre-funded, completely neutralizing upcoming overtime premium risks.
 
 ---
 
@@ -278,6 +314,59 @@ graph TB
 | 11 | `YTD Actual Hours` | TOTALYTD of Actual Hours |
 | 12 | `Missed Active Count` | COUNT where Missed_Active = TRUE |
 
+### 💻 DAX Calculations Source Code (Ready to Copy)
+
+```dax
+// 1. Total Operations Scheduled
+Total Operations = COUNTROWS('fact_so_ops')
+
+// 2. Count of Rework Operations
+Total Rework Ops = CALCULATE(COUNTROWS('fact_so_ops'), 'fact_so_ops'[Rework] = TRUE)
+
+// 3. Rework Rate Percentage
+Rework Rate % = DIVIDE([Total Rework Ops], [Total Operations], 0)
+
+// 4. Labor Efficiency Ratio
+Labor Efficiency % = DIVIDE(SUM('fact_so_ops'[Actual Labor Hours]), SUM('fact_so_ops'[Planned Labor Hours]), 0)
+
+// 5. Year-to-Date Labor Volume
+YTD Actual Hours = TOTALYTD(SUM('fact_so_ops'[Actual Labor Hours]), 'dim_date'[Date])
+```
+
+---
+
+## 💡 Top 5 Actionable Recommendations
+
+```mermaid
+timeline
+    title Priority Action Plan for Keel Management
+
+    section Immediate (Week 1)
+        Audit S00106.SP012 : Assign dedicated QA team
+                           : Identify root cause of 791 rework ops
+                           : Estimated savings: $100K+
+
+    section Short-term (Month 1)
+        Fix SE.8NDVT Overrun : Investigate why NDT-VT takes 3x longer
+                             : Cross-reference with SE.8WELD failures
+                             : Expected: reduce 2,045 overrun hrs
+
+    section Medium-term (Month 1-3)
+        Rebalance Capacity : Redirect orders from Ladson → Yonges Island
+                           : SE.8WELD has 8,068 hrs available
+                           : Avoid overtime at Ladson SE.7WELD
+
+    section Strategic (Quarter 2)
+        Pipeline Monitoring : Track 8,835 Planned ops as they start
+                            : Watch Released backlog of 3,525 ops
+                            : Alert system if efficiency drops below 85%
+
+    section Continuous
+        Monthly Reporting : Power BI automated refresh
+                          : MoM trend tracking for all KPIs
+                          : Rework rate target: below 3%
+```
+
 ---
 
 ## 🚀 How to Run the Interactive Dashboard
@@ -328,40 +417,6 @@ python -m http.server 8080
 
 ---
 
-## 💡 Top 5 Actionable Recommendations
-
-```mermaid
-timeline
-    title Priority Action Plan for Keel Management
-
-    section Immediate (Week 1)
-        Audit S00106.SP012 : Assign dedicated QA team
-                           : Identify root cause of 791 rework ops
-                           : Estimated savings: $100K+
-
-    section Short-term (Month 1)
-        Fix SE.8NDVT Overrun : Investigate why NDT-VT takes 3x longer
-                             : Cross-reference with SE.8WELD failures
-                             : Expected: reduce 2,045 overrun hrs
-
-    section Medium-term (Month 1-3)
-        Rebalance Capacity : Redirect orders from Ladson → Yonges Island
-                           : SE.8WELD has 8,068 hrs available
-                           : Avoid overtime at Ladson SE.7WELD
-
-    section Strategic (Quarter 2)
-        Pipeline Monitoring : Track 8,835 Planned ops as they start
-                            : Watch Released backlog of 3,525 ops
-                            : Alert system if efficiency drops below 85%
-
-    section Continuous
-        Monthly Reporting : Power BI automated refresh
-                          : MoM trend tracking for all KPIs
-                          : Rework rate target: below 3%
-```
-
----
-
 ## 👨‍💻 Tech Stack
 
 <div align="center">
@@ -390,9 +445,127 @@ timeline
 
 ---
 
-<div align="center">
+## 🐍 Technical Engineering Annex (Expandable Panels)
+
+<details>
+<summary>⚡ View the Python ETL Code (process_data.py)</summary>
+
+```python
+import pandas as pd
+import numpy as np
+
+def convert_dates(df, date_columns):
+    for col in date_columns:
+        if col in df.columns:
+            # parse dates, coerce errors to NaT
+            df[col] = pd.to_datetime(df[col], errors='coerce')
+    return df
+
+def format_dates_to_iso(df, date_columns):
+    for col in date_columns:
+        if col in df.columns:
+            df[col] = df[col].dt.strftime('%Y-%m-%d')
+    return df
+
+print("Loading data...")
+# Load datasets
+fact_so_ops = pd.read_csv('fact_so_ops.csv')
+dim_shop_order = pd.read_csv('dim_shop_order.csv')
+dim_subproject = pd.read_csv('dim_subproject.csv')
+dim_work_center = pd.read_csv('dim_work_center.csv')
+
+print("Processing dates...")
+fact_date_cols = ['Op Start Date', 'Op Finish Date', 'Baseline Start', 'Baseline Finish', 
+                  'Actual Start Date', 'Actual Finish Date', 'Last Worked Date', 'Operation Closed Date']
+shop_order_date_cols = ['Entered Date', 'Released Date', 'Need Date', 'Start Date', 'Finish Date', 'Close Date']
+
+fact_so_ops = convert_dates(fact_so_ops, fact_date_cols)
+dim_shop_order = convert_dates(dim_shop_order, shop_order_date_cols)
+
+print("Extracting min and max dates for Calendar Table...")
+# Find min and max dates across fact and shop order
+all_dates = []
+for col in fact_date_cols:
+    if col in fact_so_ops.columns:
+        all_dates.append(fact_so_ops[col].min())
+        all_dates.append(fact_so_ops[col].max())
+
+for col in shop_order_date_cols:
+    if col in dim_shop_order.columns:
+        all_dates.append(dim_shop_order[col].min())
+        all_dates.append(dim_shop_order[col].max())
+
+all_dates = [d for d in all_dates if pd.notna(d)]
+min_date = min(all_dates)
+max_date = max(all_dates)
+
+print(f"Date range detected: {min_date.date()} to {max_date.date()}")
+
+print("Generating dim_date.csv...")
+# Create Date Table
+date_range = pd.date_range(start=min_date, end=max_date, freq='D')
+dim_date = pd.DataFrame({'Date': date_range})
+dim_date['Year'] = dim_date['Date'].dt.year
+dim_date['MonthNum'] = dim_date['Date'].dt.month
+dim_date['MonthName'] = dim_date['Date'].dt.strftime('%B')
+dim_date['Quarter'] = 'Q' + dim_date['Date'].dt.quarter.astype(str)
+dim_date['WeekNum'] = dim_date['Date'].dt.isocalendar().week
+dim_date['DayOfWeek'] = dim_date['Date'].dt.day_name()
+dim_date['Date'] = dim_date['Date'].dt.strftime('%Y-%m-%d') # format date to iso
+
+print("Formatting dates to ISO in source tables...")
+fact_so_ops = format_dates_to_iso(fact_so_ops, fact_date_cols)
+dim_shop_order = format_dates_to_iso(dim_shop_order, shop_order_date_cols)
+
+print("Enforcing numeric types...")
+# Ensure numeric columns
+numeric_cols_fact = ['Planned Labor Hours', 'Planned Labor Setup Hours', 'Actual Labor Hours', 'Actual Labor Setup Hours']
+for col in numeric_cols_fact:
+    if col in fact_so_ops.columns:
+        fact_so_ops[col] = pd.to_numeric(fact_so_ops[col], errors='coerce')
+
+if 'Avg Direct Rate (Ballpark)' in dim_work_center.columns:
+    dim_work_center['Avg Direct Rate (Ballpark)'] = pd.to_numeric(dim_work_center['Avg Direct Rate (Ballpark)'], errors='coerce')
+
+print("Saving cleaned files...")
+# Save cleaned CSVs
+fact_so_ops.to_csv('clean_fact_so_ops.csv', index=False)
+dim_shop_order.to_csv('clean_dim_shop_order.csv', index=False)
+dim_subproject.to_csv('clean_dim_subproject.csv', index=False)
+dim_work_center.to_csv('clean_dim_work_center.csv', index=False)
+dim_date.to_csv('dim_date.csv', index=False)
+
+print("All files processed and saved successfully!")
+```
+</details>
+
+<details>
+<summary>⚡ View the Python Profiling Engine (analyze_data.py)</summary>
+
+```python
+import pandas as pd
+
+df = pd.read_csv('fact_so_ops.csv')
+
+print("=== REWORK ANALYSIS ===")
+rework_count = int(df['Rework'].sum())
+total_ops = len(df)
+print(f"Total Ops: {total_ops}")
+print(f"Rework Ops: {rework_count}")
+print(f"Rework Pct: {rework_count/total_ops*100:.2f}")
+
+print("\n=== LABOR HOURS STATS ===")
+planned = df['Planned Labor Hours'].sum()
+actual = df['Actual Labor Hours'].sum()
+print(f"Total Planned Hours: {planned:.0f}")
+print(f"Total Actual Hours: {actual:.0f}")
+print(f"Variance: {actual - planned:.0f}")
+```
+</details>
 
 ---
+
+<div align="center">
 
 ### 🔗 Links
 
